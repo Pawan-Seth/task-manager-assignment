@@ -1,45 +1,47 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import "react-native-gesture-handler";
+import { useCallback, useEffect } from "react";
+import { Provider } from "react-redux";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { createTable, getDBConnection } from "./src/db";
+import AppNavigator from "./src/navigation/AppNavigator";
+import { store } from "./src/store";
+import { initializeFirebaseMessaging} from "./src/firebase/notification";
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+const App = () => {
+  const loadTasks = useCallback(async () => {
+    try {
+      const db = await getDBConnection();
+      await createTable(db);
+    } catch (error) {
+      console.log("DB Error:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTasks();
+  }, [loadTasks]);
+
+    useEffect(() => {
+    const initializeFcmOnce = async () => {
+      try {
+        await initializeFirebaseMessaging();
+      } catch (error) {
+        console.error('Failed to initialize FCM globally:', error);
+      }
+    };
+   
+      initializeFcmOnce();
+  }, []);
+
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <Provider store={store}>
+        <AppNavigator />
+      </Provider>
     </SafeAreaProvider>
   );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
+};
 
 export default App;
